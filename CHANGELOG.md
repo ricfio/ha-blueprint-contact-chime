@@ -8,14 +8,17 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 ### Added
 
-- Initial Contact Chime automation blueprint and project documentation.
+- Initial release of the Contact Chime automation blueprint. It plays
+  configurable Alexa built-in sounds when selected door, window, garage door,
+  or opening sensors change state.
+- Separate opening and closing sounds, optional playback conditions, and
+  queued event handling.
+- English installation and troubleshooting documentation, static blueprint
+  tests, and GitHub Actions validation.
 
-### Changed
-
-- Moved the optional playback conditions to the visible Playback section and
-  clarified that every configured condition must pass.
-- Set the minimum Home Assistant version to 2025.6.0 for the built-in Alexa
-  Devices integration, clarified supported sensor classes and startup behavior,
-  and corrected the Alexa sound-library ID for the shields-up effect.
+[Unreleased]: https://github.com/ricfio/ha-blueprint-contact-chime/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ricfio/ha-blueprint-contact-chime/releases/tag/v0.1.0
