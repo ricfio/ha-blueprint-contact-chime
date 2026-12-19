@@ -1,0 +1,163 @@
+blueprint:
+  name: Contact Chime
+  description: |
+    Plays a built-in Alexa sound on an Echo device when a supported contact
+    sensor (door, window, garage door, or opening) opens and/or closes.
+
+
+    Create **one automation per Echo device**: assign the sensors of that
+    room/area to the speaker next to them.
+
+
+    Notes:
+
+    - The opening sound is disabled by default.
+
+    - Sounds are played with the `alexa_devices.send_sound` action, so only
+    Amazon's built-in sound library is available and playback goes through
+    the Amazon cloud (expect a short delay).
+
+    **Version:** `0.1.0`
+  domain: automation
+  author: Riccardo Fiorenza
+  homeassistant:
+    min_version: "2025.6.0"
+  input:
+    devices:
+      name: Devices
+      icon: mdi:door-open
+      input:
+        contact_sensors:
+          name: Contact sensors
+          description: Door, window, garage door, or opening sensors for this Echo.
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: binary_sensor
+                  device_class:
+                    - door
+                    - window
+                    - garage_door
+                    - opening
+        alexa_device:
+          name: Echo device
+          description: The Echo device that plays the sound.
+          selector:
+            device:
+              filter:
+                - integration: alexa_devices
+    playback:
+      name: Playback
+      icon: mdi:bell-ring
+      collapsed: false
+      input:
+        playback_conditions:
+          name: Playback conditions
+          description: |
+            All conditions must be true for either sound to play.
+            Leave empty to always allow playback.
+          default: []
+          selector:
+            condition:
+        open_sound:
+          name: Opening sound
+          default: none
+          selector:
+            select:
+              mode: dropdown
+              custom_value: true
+              options: &sound_options
+                - label: No sound
+                  value: none
+                # Chimes and bells
+                - label: "Chime: Doorbell chime 1"
+                  value: amzn_sfx_doorbell_chime_01
+                - label: "Chime: Doorbell chime 2"
+                  value: amzn_sfx_doorbell_chime_02
+                - label: "Chime: Doorbell"
+                  value: amzn_sfx_doorbell_01
+                - label: "Chime: Bell"
+                  value: bell_02
+                - label: "Chime: Church bell"
+                  value: amzn_sfx_church_bell_1x_02
+                # Door and mechanical
+                - label: "Door: Squeaky door"
+                  value: squeaky_12
+                - label: "Door: Spooky door"
+                  value: horror_10
+                - label: "Mechanical: Camera shutter"
+                  value: camera_01
+                - label: "Mechanical: Ticking clock"
+                  value: clock_01
+                - label: "Mechanical: Buzzer"
+                  value: buzzers_pistols_01
+                # Short effects
+                - label: "Effect: Zap"
+                  value: zap_01
+                - label: "Effect: Boing 1"
+                  value: boing_01
+                - label: "Effect: Boing 2"
+                  value: boing_03
+                - label: "Effect: Air horn"
+                  value: air_horn_03
+                - label: "Effect: Trumpet"
+                  value: amzn_sfx_trumpet_bugle_04
+                # Sci-fi
+                - label: "Sci-fi: Shields up"
+                  value: amzn_sfx_scifi_sheilds_up_01
+                - label: "Sci-fi: Engines on"
+                  value: amzn_sfx_scifi_engines_on_02
+                - label: "Sci-fi: Siren"
+                  value: amzn_sfx_scifi_alarm_01
+                # Animals and crowds (for fun)
+                - label: "Fun: Cat meow"
+                  value: amzn_sfx_cat_meow_1x_01
+                - label: "Fun: Dog bark"
+                  value: amzn_sfx_dog_med_bark_1x_02
+                - label: "Fun: Rooster"
+                  value: amzn_sfx_rooster_crow_01
+                - label: "Fun: Applause"
+                  value: amzn_sfx_crowd_applause_01
+        close_sound:
+          name: Closing sound
+          default: amzn_sfx_doorbell_chime_01
+          selector:
+            select:
+              mode: dropdown
+              custom_value: true
+              options: *sound_options
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input contact_sensors
+    from: "off"
+    to: "on"
+    id: opened
+  - trigger: state
+    entity_id: !input contact_sensors
+    from: "on"
+    to: "off"
+    id: closed
+
+conditions: !input playback_conditions
+
+actions:
+  - alias: Select the sound for this event
+    variables:
+      open_sound: !input open_sound
+      close_sound: !input close_sound
+      sound: "{{ open_sound if trigger.id == 'opened' else close_sound }}"
+  - alias: Play the sound, unless disabled
+    if:
+      - condition: template
+        value_template: "{{ sound not in ['', 'none'] }}"
+    then:
+      - action: alexa_devices.send_sound
+        data:
+          device_id: !input alexa_device
+          sound: "{{ sound }}"
